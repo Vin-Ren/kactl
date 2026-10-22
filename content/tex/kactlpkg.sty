@@ -115,7 +115,6 @@
 	\def\thechapter{\Alph{chapter}}
 	% Switch to appendixmode defined above (disables TOC entries)
 	\setboolean{appendixmode}{true}
-	\clearpage
 }
 
 \def\@makechapterhead#1{
@@ -217,6 +216,7 @@
 
 \newcommand{\maketeampage}{
 	\pagestyle{empty}
+	\thispagestyle{teamcover}
 	\setcounter{page}{0}
 	\begin{center}
 		\strut % Magic
