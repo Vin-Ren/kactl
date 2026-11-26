@@ -31,7 +31,7 @@ clean:
 veryclean: clean
 	rm -f kactl.pdf test-session.pdf
 
-.PHONY: help fast kactl clean veryclean
+.PHONY: help fast kactl clean veryclean test-stress-script
 
 build:
 	mkdir -p build/
@@ -41,6 +41,9 @@ test:
 
 test-compiles:
 	./doc/scripts/compile-all.sh .
+
+test-stress-script:
+	python3 stress-tests/contest/test_stress.py
 
 test-session.pdf: content/test-session/test-session.tex content/test-session/chapter.tex | build
 	$(LATEXCMD) content/test-session/test-session.tex

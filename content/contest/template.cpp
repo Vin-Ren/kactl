@@ -21,6 +21,12 @@ void DBG(const T& t, const U&... u) { cerr << t; if (sizeof...(u)) cerr << ", ";
 #define dbg(...) (cerr << "L" << __LINE__ << " [" << #__VA_ARGS__ << "]: [", DBG(__VA_ARGS__))
 
 int main() {
+	auto start = chrono::steady_clock::now();
 	cin.tie(0)->sync_with_stdio(0);
 	cin.exceptions(cin.failbit);
+
+	// Solution goes here.
+
+	cerr << "Time: " << chrono::duration<double, milli>(
+		chrono::steady_clock::now() - start).count() << " ms\n";
 }

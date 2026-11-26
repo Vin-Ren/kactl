@@ -6,8 +6,9 @@
  * Description: Eulerian undirected/directed path/cycle algorithm.
  * Input should be a vector of (dest, global edge index), where
  * for undirected graphs, forward/backward edges have the same index.
- * Returns a list of nodes in the Eulerian path/cycle with src at both start and end, or
- * empty list if no cycle/path exists.
+ * Returns a path starting at src, or an empty list if no such path exists.
+ * For open paths, src needs out-in = 1 (directed) or odd degree (undirected).
+ * For cycles, start at any vertex with edges.
  * To get edge indices back, add .second to s and ret.
  * Time: O(V + E)
  * Status: stress-tested
