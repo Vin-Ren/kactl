@@ -1,6 +1,5 @@
 #include "../utilities/template.h"
 
-#include "../../content/graph/PushRelabel.h"
 #include "../../content/graph/Dinic.h"
 #include "../../content/graph/EdmondsKarp.h"
 
@@ -11,7 +10,8 @@ void* operator new(size_t s) {
 	assert(s < bufi);
 	return (void*)&buf[bufi -= s];
 }
-void operator delete(void*) {}
+void operator delete(void*) noexcept {}
+void operator delete(void*, size_t) noexcept {}
 
 int main() {
 	rep(it,0,500000) {
@@ -20,7 +20,7 @@ int main() {
 		int s = rand() % n;
 		int t = rand() % (n - 1);
 		if (t >= s) t++;
-		PushRelabel pr(n);
+		Dinic plain(n, false);
 		Dinic dinic(n);
 		vector<unordered_map<int, int>> ek(n);
 
@@ -30,42 +30,27 @@ int main() {
 			int b = rand() % n;
 			int c = rand() % 4;
 			int d = rand() % 4 == 0 ? rand() % 3 + 1 : 0;
-			pr.addEdge(a, b, c, d);
+			plain.addEdge(a, b, c, d);
 			dinic.addEdge(a, b, c, d);
 			ek[a][b] += c;
 			ek[b][a] += d;
 		}
 		auto origEk = ek;
 
-		ll flow = pr.calc(s, t);
+		ll flow = dinic.calc(s, t);
+		assert(flow == plain.calc(s, t));
+		assert(flow == edmondsKarp(ek, s, t));
 
-		// PushRelabel matches Dinic
-		ll dinicFlow = dinic.calc(s, t);
-		assert(flow == dinicFlow);
-
-		// PushRelabel matches EdmondsKarp
-		ll ekFlow = edmondsKarp(ek, s, t);
-		assert(flow == ekFlow);
-
-		// Conservation of flow for PushRelabel
 		vector<ll> flows(n);
-		rep(i,0,n) for(auto &e: pr.g[i]) if (e.f > 0) {
-			assert(e.c >= 0);
-			flows[i] += e.f;
-			flows[e.dest] -= e.f;
+		rep(i,0,n) for (int id : dinic.gr[i]) {
+			auto &e = dinic.e[id];
+			assert(e.flow <= e.cap);
+			assert(e.flow == -dinic.e[id ^ 1].flow);
+			flows[i] += e.flow;
 		}
 		assert(flow == flows[s]);
 		assert(flow == -flows[t]);
 		rep(i,0,n) if (i != s && i != t) assert(flows[i] == 0);
-
-		// Conservation of flow for Dinic
-		vector<ll> dinicFlows(n);
-		rep(i,0,n) for(auto &e: dinic.adj[i]) {
-			assert(e.flow() <= e.oc);
-			dinicFlows[i] += e.flow();
-			dinicFlows[e.to] -= e.flow();
-		}
-		assert(flows == dinicFlows);
 
 		// Conservation of flow for EdmondsKarp
 		vector<ll> ekFlows(n);
@@ -80,23 +65,30 @@ int main() {
 		}
 		assert(flows == ekFlows);
 
-		// PushRelabel computes a cut
 		ll acrossCut = 0;
-		assert(pr.leftOfMinCut(s));
-		assert(!pr.leftOfMinCut(t));
-		rep(i,0,n) for(auto &e: pr.g[i]) {
-			if (pr.leftOfMinCut(i) && !pr.leftOfMinCut(e.dest)) {
-				assert(e.f >= 0);
-				assert(e.c == 0);
-				acrossCut += e.f;
-			}
-			if (!pr.leftOfMinCut(i) && pr.leftOfMinCut(e.dest)) {
-				assert(e.f <= 0);
+		assert(dinic.leftOfMinCut(s));
+		assert(!dinic.leftOfMinCut(t));
+		rep(i,0,n) for (int id : dinic.gr[i]) {
+			auto &e = dinic.e[id];
+			if (dinic.leftOfMinCut(i) && !dinic.leftOfMinCut(e.v)) {
+				assert(e.cap == e.flow);
+				acrossCut += e.cap;
 			}
 		}
-
-		// min cut = max flow
 		assert(acrossCut == flow);
+
+	}
+
+	for (bool scaling : {false, true}) {
+		Dinic flow(3, scaling);
+		ll large = 1LL << 50;
+		flow.addEdge(0, 1, large);
+		flow.addEdge(1, 2, large);
+		assert(flow.calc(0, 2) == large);
+		assert(flow.calc(0, 2) == 0);
+		flow.addEdge(0, 2, 7);
+		assert(flow.calc(0, 2) == 7);
+		assert(flow.leftOfMinCut(0) && !flow.leftOfMinCut(2));
 	}
 
 	cout << "Tests passed!" << endl;
