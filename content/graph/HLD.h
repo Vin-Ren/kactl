@@ -24,7 +24,7 @@ template <bool VALS_EDGES> struct HLD {
 	Node *tree;
 	HLD(vector<vi> adj_)
 		: N(sz(adj_)), adj(adj_), par(N, -1), siz(N, 1),
-		  rt(N),pos(N),tree(new Node(0, N)){ dfsSz(0); dfsHld(0); }
+		  rt(N),pos(N),tree(new Node(0, N-1)){ dfsSz(0); dfsHld(0); }
 	void dfsSz(int v) {
 		for (int& u : adj[v]) {
 			adj[u].erase(find(all(adj[u]), v));
@@ -45,9 +45,9 @@ template <bool VALS_EDGES> struct HLD {
 		for (;; v = par[rt[v]]) {
 			if (pos[u] > pos[v]) swap(u, v);
 			if (rt[u] == rt[v]) break;
-			op(pos[rt[v]], pos[v] + 1);
+			op(pos[rt[v]], pos[v]);
 		}
-		op(pos[u] + VALS_EDGES, pos[v] + 1);
+		op(pos[u] + VALS_EDGES, pos[v]);
 	}
 	void modifyPath(int u, int v, int val) {
 		process(u, v, [&](int l, int r) { tree->add(l, r, val); });
@@ -60,6 +60,6 @@ template <bool VALS_EDGES> struct HLD {
 		return res;
 	}
 	int querySubtree(int v) { // modifySubtree is similar
-		return tree->query(pos[v] + VALS_EDGES, pos[v] + siz[v]);
+		return tree->query(pos[v] + VALS_EDGES, pos[v] + siz[v] - 1);
 	}
 };

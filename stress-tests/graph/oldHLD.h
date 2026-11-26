@@ -48,7 +48,7 @@ struct HLD {
 			if (n1.chain != -1 && n1.chain == n2.chain) {
 				int lo = n1.pos, hi = n2.pos;
 				if (lo > hi) swap(lo, hi);
-				f(ans, C[n1.chain].tree.query(lo, hi));
+				f(ans, C[n1.chain].tree.query(lo, hi-1));
 				i1 = i2 = C[n1.chain].nodes[hi];
 			} else {
 				if (pard(n1) < pard(n2))
@@ -57,7 +57,7 @@ struct HLD {
 					f(ans, n1.val), i1 = n1.par;
 				else {
 					Chain& c = C[n1.chain];
-					f(ans, n1.pos ? c.tree.query(n1.pos, sz(c.nodes))
+					f(ans, n1.pos ? c.tree.query(n1.pos, sz(c.nodes)-1)
 					              : c.tree.s[1]);
 					i1 = c.par;
 				}

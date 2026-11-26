@@ -1,65 +1,75 @@
 /**
- * Author: someone on Codeforces
- * Date: 2017-03-14
+ * Author: Adapted from KACTL
  * Source: folklore
- * Description: A short self-balancing tree. It acts as a
- *  sequential container with log-time splits/joins, and
- *  is easy to augment with additional data.
- * Time: $O(\log N)$
+ * Description: Implicit treap with range add, reverse and sum [l, r].
+ * Customize apply, push and recalc per problem. split(t, k) takes the first k
+ * elements; ins inserts before pos. Indices are 0-based.
+ * Usage:
+ * Node* t = 0; for (ll x : a) t = merge(t, new Node(x));
+ * onRange(t, l, r, [\&](Node* m) { m->apply(v); }); // add v
+ * onRange(t, l, r, [](Node* m) { m->apply(0, true); }); // reverse
+ * Time: O(\log N) per split, merge or range operation.
  * Status: stress-tested
  */
 #pragma once
 
 struct Node {
+	ll val, sum, add = 0;
+	bool rev = false;
+	void apply(ll a, bool rv = false) {
+		val += a; sum += a * c; add += a;
+		if (rv) swap(l, r), rev ^= 1;
+	}
+	void push() {
+		if (add || rev) {
+			for (Node* ch : {l, r}) if (ch) ch->apply(add, rev);
+			add = 0; rev = false;
+		}
+	}
+	void recalc() {
+		c = 1; sum = val;
+		for (Node* ch : {l, r}) if (ch) c += ch->c, sum += ch->sum;
+	}
+
 	Node *l = 0, *r = 0;
-	int val, y, c = 1;
-	Node(int val) : val(val), y(rand()) {}
-	void recalc();
+	uint32_t y = rng();
+	int c = 1;
+	Node(ll v) : val(v), sum(v) {}
 };
 
 int cnt(Node* n) { return n ? n->c : 0; }
-void Node::recalc() { c = cnt(l) + cnt(r) + 1; }
-
-template<class F> void each(Node* n, F f) {
-	if (n) { each(n->l, f); f(n->val); each(n->r, f); }
-}
-
 pair<Node*, Node*> split(Node* n, int k) {
 	if (!n) return {};
-	if (cnt(n->l) >= k) { // "n->val >= k" for lower_bound(k)
-		auto [L,R] = split(n->l, k);
-		n->l = R;
-		n->recalc();
+	n->push();
+	if (cnt(n->l) >= k) {
+		auto [L, R] = split(n->l, k);
+		n->l = R; n->recalc();
 		return {L, n};
 	} else {
-		auto [L,R] = split(n->r,k - cnt(n->l) - 1); // and just "k"
-		n->r = L;
-		n->recalc();
+		auto [L, R] = split(n->r, k - cnt(n->l) - 1);
+		n->r = L; n->recalc();
 		return {n, R};
 	}
 }
-
 Node* merge(Node* l, Node* r) {
-	if (!l) return r;
-	if (!r) return l;
+	if (!l || !r) return l ? l : r;
 	if (l->y > r->y) {
-		l->r = merge(l->r, r);
-		return l->recalc(), l;
+		l->push(); l->r = merge(l->r, r); l->recalc(); return l;
 	} else {
-		r->l = merge(l, r->l);
-		return r->recalc(), r;
+		r->push(); r->l = merge(l, r->l); r->recalc(); return r;
 	}
 }
-
+template<class F> void each(Node* n, F f) {
+	if (n) { n->push(); each(n->l, f); f(n->val); each(n->r, f); }
+}
 Node* ins(Node* t, Node* n, int pos) {
-	auto [l,r] = split(t, pos);
+	auto [l, r] = split(t, pos);
 	return merge(merge(l, n), r);
 }
-
-// Example application: move the range [l, r) to index k
-void move(Node*& t, int l, int r, int k) {
-	Node *a, *b, *c;
-	tie(a,b) = split(t, l); tie(b,c) = split(b, r - l);
-	if (k <= l) t = merge(ins(a, b, k), c);
-	else t = merge(a, ins(c, b, k - r));
+template<class F> void onRange(Node*& t, int l, int r, F f) {
+	if (l > r) return;
+	auto [a, b] = split(t, l);
+	auto [m, c] = split(b, r - l + 1);
+	if (m) f(m);
+	t = merge(merge(a, m), c);
 }

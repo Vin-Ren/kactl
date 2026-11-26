@@ -1,76 +1,63 @@
 #include "../utilities/template.h"
-
+mt19937 rng(123456);
 #include "../../content/data-structures/Treap.h"
 
-pair<Node*, Node*> split2(Node* n, int v) {
-	if (!n) return {};
-	if (n->val >= v) {
-		auto pa = split2(n->l, v);
-		n->l = pa.second;
-		n->recalc();
-		return {pa.first, n};
-	} else {
-		auto pa = split2(n->r, v);
-		n->r = pa.first;
-		n->recalc();
-		return {n, pa.second};
-	}
+void destroy(Node* t) {
+	if (t) { destroy(t->l); destroy(t->r); delete t; }
 }
-
-int ra() {
-	static unsigned x;
-	x *= 4176481;
-	x += 193861934;
-	return x >> 1;
+void check(Node* t, const vector<ll>& a) {
+	assert(cnt(t) == sz(a));
+	assert((t ? t->sum : 0) == accumulate(all(a), 0LL));
+	vector<ll> actual;
+	each(t, [&](ll x) { actual.push_back(x); });
+	assert(actual == a);
 }
-
 int main() {
-	srand(3);
-	rep(it,0,1000) {
-		vector<Node> nodes;
-		vi exp;
-		rep(i,0,10) {
-			nodes.emplace_back(i*2+2);
-			exp.emplace_back(i*2+2);
+	rng.seed(123456);
+	mt19937 gen(789);
+	rep(test,0,300) {
+		Node* t = 0;
+		vector<ll> a;
+		rep(it,0,1000) {
+			int n = sz(a), op = gen() % 7;
+			int l = n ? gen() % n : 0, r = n ? gen() % n : -1;
+			if (n && l > r) swap(l, r);
+			ll v = int(gen() % 2001) - 1000;
+			if (op == 0 || !n) {
+				int pos = gen() % (n+1);
+				t = ins(t, new Node(v), pos);
+				a.insert(a.begin()+pos, v);
+			} else if (op == 1) {
+				onRange(t, l, r, [&](Node* m) { m->apply(v); });
+				rep(i,l,r+1) a[i] += v;
+			} else if (op == 2) {
+				onRange(t, l, r, [](Node* m) { m->apply(0, true); });
+				reverse(a.begin()+l, a.begin()+r+1);
+			} else if (op == 3) {
+				ll sum = 0;
+				onRange(t, l, r, [&](Node* m) { sum = m->sum; });
+				assert(sum == accumulate(a.begin()+l, a.begin()+r+1, 0LL));
+			} else if (op == 4) {
+				int k = gen() % (n+1);
+				auto [x, y] = split(t, k);
+				assert(cnt(x) == k && cnt(y) == n-k);
+				assert((x ? x->sum : 0) == accumulate(a.begin(), a.begin()+k, 0LL));
+				t = merge(x, y);
+			} else if (op == 5) {
+				onRange(t, 0, n-1, [&](Node* m) { m->apply(v, true); });
+				for (ll& x : a) x += v;
+				reverse(all(a));
+			} else {
+				onRange(t, l, l-1, [](Node*) { assert(false); });
+			}
+			// Leave tags pending across operations; periodically check traversal.
+			assert(cnt(t) == sz(a));
+			assert(t->sum == accumulate(all(a), 0LL));
+			if (it % 17 == 0) check(t, a);
 		}
-		Node* n = 0;
-		rep(i,0,10)
-			n = merge(n, &nodes[i]);
-
-		int v = rand() % 25;
-		int left = cnt(split2(n, v).first);
-		int rleft = (int)(lower_bound(all(exp), v) - exp.begin());
-		assert(left == rleft);
+		check(t, a); destroy(t);
 	}
-
-	rep(it,0,10000) {
-		vector<Node> nodes;
-		vi exp;
-		rep(i,0,10) nodes.emplace_back(i);
-		rep(i,0,10) exp.emplace_back(i);
-		Node* n = 0;
-		rep(i,0,10)
-			n = merge(n, &nodes[i]);
-
-		int i = ra() % 11, j = ra() % 11;
-		if (i > j) swap(i, j);
-		int k = ra() % 11;
-		if (i < k && k < j) continue;
-
-		move(n, i, j, k);
-		// cerr << i << ' ' << j << ' ' << k << endl;
-
-		int nk = (k >= j ? k - (j - i) : k);
-		vi iv(exp.begin() + i, exp.begin() + j);
-		exp.erase(exp.begin() + i, exp.begin() + j);
-		exp.insert(exp.begin() + nk, all(iv));
-
-		int ind = 0;
-		each(n, [&](int x) {
-			// cerr << x << ' ';
-			assert(x == exp[ind++]);
-		});
-		// cerr << endl;
-	}
-	cout<<"Tests passed!"<<endl;
+	Node* empty = 0;
+	onRange(empty, 0, -1, [](Node*) { assert(false); });
+	cout << "Tests passed!" << endl;
 }
